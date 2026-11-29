@@ -14,6 +14,28 @@ const savedTrackers = localStorage.getItem("trackers");
 // Load saved trackers, or start with an empty array
 let trackers = savedTrackers ? JSON.parse(savedTrackers) : [];
 
+const courseKey = name => name.trim().replace(/\s+/g, " ").toLowerCase();
+const courseOptions = new Map();
+for (const key of ["studiousDeadlines", "studiousTrackerAssignments"]) {
+    let entries;
+    try {
+        entries = JSON.parse(localStorage.getItem(key) || "[]");
+    } catch {
+        continue;
+    }
+    if (!Array.isArray(entries)) continue;
+    for (const entry of entries) {
+        const name = entry?.course;
+        if (typeof name === "string" && name.trim() && !courseOptions.has(courseKey(name))) {
+            courseOptions.set(courseKey(name), name.trim());
+        }
+    }
+}
+const courseSuggestions = [...courseOptions.values()].sort((a, b) => a.localeCompare(b));
+document.getElementById("tracker-course-suggestions").replaceChildren(
+    ...courseSuggestions.map(name => new Option(name))
+);
+
 // Convert saved session dates back into Date objects
 trackers.forEach(function(tracker) {
     tracker.sessions.forEach(function(session) {
@@ -123,6 +145,20 @@ function displayTracker(tracker) {
     const trackerTitle = document.createElement("h4");
     trackerTitle.classList.add("session-title");
     trackerTitle.textContent = tracker.name;
+
+    const courseLabel = document.createElement("label");
+    courseLabel.textContent = "Course (optional) ";
+    const courseInput = document.createElement("input");
+    courseInput.type = "text";
+    courseInput.setAttribute("list", "tracker-course-suggestions");
+    courseInput.value = tracker.course ?? courseSuggestions.find(
+        name => courseKey(name) === courseKey(tracker.name)
+    ) ?? "";
+    courseInput.addEventListener("change", function() {
+        tracker.course = courseInput.value.trim();
+        saveTrackers();
+    });
+    courseLabel.append(courseInput);
 
     const deleteButton = document.createElement("button");
     deleteButton.textContent = "Delete";
@@ -350,6 +386,7 @@ function displayTracker(tracker) {
 
     
     trackerCard.appendChild(trackerTitle);
+    trackerCard.appendChild(courseLabel);
     trackerCard.appendChild(trackerType);
     trackerCard.appendChild(timerDisplay);
     trackerCard.appendChild(startButton);
