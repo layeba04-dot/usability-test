@@ -39,7 +39,7 @@
     color: var(--dark-green);
 }
 
-.report-card select {
+.report-filter select {
     font: inherit;
     margin-left: 8px;
     max-width: 75%;
